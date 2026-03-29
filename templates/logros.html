@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block title %}Gestión de Logros{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/badge_tables.css' %}">
+<div class="container-fluid p-5 my-2">
+  <h4 class="mb-3" style="color: var(--color-primario);">Gestión de Logros</h4>
+
+  <div class="card mb-2">
+    <div class="card-header d-flex justify-content-between align-items-center mb-0">
+      <button type="button" class="btn mb-0 btn-primary" data-bs-toggle="modal" data-bs-target="#modalLogro">
+        + Crear Nuevo Logro
+      </button>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover table-bordered align-middle mb-0" style="min-width: 1000px; font-size: 0.95rem;">
+          <thead class="table-light text-center">
+            <tr>
+              <th>Descripción</th>
+              <th>Beneficio Asociado</th>
+              <th>Tipo</th>
+              <th style="width:15%;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="text-center">
+            {% for logro in logros %}
+            <tr>
+              <td>{{ logro.descripcion }}</td>
+              <td>
+                  {% if logro.beneficio_asociado %}
+                      <span class="badge bg-primary">
+                          {{ logro.beneficio_asociado }} 
+                          {% if logro.beneficio_monto %}
+                              (${{ logro.beneficio_monto }})
+                          {% elif logro.beneficio_porcentaje %}
+                              ({{ logro.beneficio_porcentaje }}%)
+                          {% endif %}
+                      </span>
+                  {% else %}
+                      <span class="badge bg-secondary">Ninguno</span>
+                  {% endif %}
+              </td>
+              <td>{{ logro.tipo }}</td> 
+              <td>
+                <div class="d-flex justify-content-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary me-1"
+                          data-bs-toggle="modal" data-bs-target="#modalLogro"
+                          data-id="{{ logro.id }}"
+                          data-descripcion="{{ logro.descripcion }}"
+                          data-beneficioId="{{ logro.beneficio_id_asociado|default_if_none:'' }}"
+                          data-tipo="{{ logro.tipo|default_if_none:'' }}"
+                          onclick="editarLogro(this)"
+                          data-bs-toggle="tooltip" title="Editar">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-info me-1"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalVerLogro{{ logro.id }}"
+                          data-bs-toggle="tooltip" title="Ver">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalEliminarLogro"
+                          data-id="{{ logro.id }}"
+                          data-bs-toggle="tooltip" title="Eliminar">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" class="text-center text-muted">
+                No hay logros registrados.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <nav aria-label="Paginación">
+          <ul class="pagination justify-content-center mt-4">
+            {% if logros.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ logros.previous_page_number }}">&laquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+            {% endif %}
+
+            {% for num in logros.paginator.page_range %}
+              {% if logros.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% else %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+
+            {% if logros.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ logros.next_page_number }}">&raquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="modal fade" id="modalLogro" tabindex="-1" aria-labelledby="modalLogroLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <form method="post" action="{% url 'crear_logro' %}" id="formLogro" autocomplete="off">
+          {% csrf_token %}
+          <div class="modal-header" style="background-color: #3c8dbc;">
+            <h5 class="modal-title text-white" id="modalLogroLabel">Crear/Editar Logro</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <input type="hidden" name="id_logro" id="id_logro">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="id_descripcion" class="form-label">Descripción</label>
+              {{ form.descripcion|add_class:"form-control" }}
+            </div>
+            <div class="mb-3">
+              <label for="id_tipo" class="form-label">Tipo de Logro</label>
+              {{ form.tipo|add_class:"form-select" }}
+            </div>
+            <div class="mb-3">
+              <label for="id_beneficio" class="form-label">Beneficio Asociado</label>
+              <div class="input-group">
+                  {{ form.beneficio|add_class:"form-select" }}
+                  <button type="button" class="btn btn-outline-primary" id="btnAbrirBeneficio">
+                      <i class="bi bi-plus-lg"></i>
+                  </button>
+              </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+              <button type="submit" class="btn btn-success w-100 fw-bold">
+                <i class="bi bi-save"></i> Guardar
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal fade" id="modalBeneficio" tabindex="-1" aria-labelledby="modalBeneficioLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <form method="post" action="{% url 'crear_beneficio' %}" id="formBeneficio">
+          {% csrf_token %}
+          <div class="modal-header" style="background-color: #3c8dbc;">
+            <h5 class="modal-title text-white" id="modalBeneficioLabel">Crear/Editar Beneficio</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <input type="hidden" name="id_beneficio" id="id_beneficio">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="id_descripcion" class="form-label">Descripción</label>
+              {{ formB.descripcion }}
+            </div>
+            <div class="mb-3">
+              <label for="id_monto" class="form-label">Monto</label>
+              <div class="input-group input-group-sm" style="max-width: 250px;">
+                <span class="input-group-text">$</span>
+                {{ formB.monto }}
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="id_porcentaje" class="form-label">Porcentaje</label>
+                <div class="input-group input-group-sm" style="max-width: 250px;">
+                  {{ formB.porcentaje }}
+                  <span class="input-group-text">%</span>
+                </div>
+            </div>
+            <div class="mb-3 form-check">
+              {{ formB.fijo }}
+              <label for="id_fijo" class="form-check-label">¿Es fijo?</label>
+            </div>
+            
+            <div class="modal-footer bg-light">
+              <button type="button" id="btnGuardarBeneficioAJAX" class="btn btn-success w-100 fw-bold">  
+                <i class="bi bi-save"></i> Guardar Beneficio
+            </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  {% for logro in logros %}
+  <div class="modal fade" id="modalVerLogro{{ logro.id }}" tabindex="-1" aria-labelledby="modalVerLogro{{ logro.id }}Label" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Detalles del Logro</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Descripción:</strong> {{ logro.descripcion|default:"Sin descripción" }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Modal Eliminar -->
+  <div class="modal fade" id="modalEliminarLogro" tabindex="-1" aria-labelledby="modalEliminarLogroLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 12rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Confirmar Eliminación</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>¿Estás seguro de que deseas eliminar este logro?</p>
+        </div>
+        <div class="modal-footer">
+          <form id="formEliminarLogro" method="post">
+            {% csrf_token %}
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const modalEliminar = document.getElementById('modalEliminarLogro');
+    if (modalEliminar) {
+      modalEliminar.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const logroId = button.getAttribute('data-id');
+        const form = document.getElementById('formEliminarLogro');
+        form.action = `/logros/${logroId}/eliminar/`; 
+      });
+    }
+
+    const modalCrearEditar = document.getElementById('modalLogro');
+    if (modalCrearEditar) {
+      modalCrearEditar.addEventListener('hidden.bs.modal', function (event) {
+        limpiarFormulario();
+      });
+    }
+
+
+    const modalLogroEl = document.getElementById('modalLogro');
+    const modalBeneficioEl = document.getElementById('modalBeneficio');
+    const btnAbrirBeneficio = document.getElementById('btnAbrirBeneficio');
+
+    const modalLogro = new bootstrap.Modal(modalLogroEl);
+    const modalBeneficio = new bootstrap.Modal(modalBeneficioEl);
+
+    btnAbrirBeneficio.addEventListener('click', function () {
+        modalBeneficio.show();
+    });
+
+    modalBeneficioEl.addEventListener('hidden.bs.modal', function () {
+        if (modalLogroEl.classList.contains('show')) {
+            document.body.classList.add('modal-open');
+            modalLogroEl.focus();
+        }
+    });
+
+  });
+
+
+  document.getElementById('btnGuardarBeneficioAJAX').addEventListener('click', function() {
+      const form = document.getElementById('formBeneficio');
+      const formData = new FormData(form);
+
+      fetch("{% url 'crear_beneficio' %}", {
+          method: "POST",
+          body: formData,
+          headers: {
+              "X-Requested-With": "XMLHttpRequest",
+              "X-CSRFToken": "{{ csrf_token }}"
+          }
+      })
+      .then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              const selectBeneficio = document.getElementById('id_beneficio'); 
+              const newOption = new Option(data.descripcion, data.id, true, true);
+              selectBeneficio.add(newOption);
+
+              const modalBeneficio = bootstrap.Modal.getInstance(document.getElementById('modalBeneficio'));
+              modalBeneficio.hide();
+
+          } else {
+              alert("Error al guardar: " + JSON.stringify(data.errors));
+          }
+      })
+      .catch(error => console.error("Error:", error));
+  });
+
+
+  function limpiarFormulario() {
+    const form = document.getElementById('formLogro');
+    if (!form) return;
+
+    form.reset();  
+    document.getElementById('modalLogroLabel').textContent = 'Crear Nuevo Logro';
+    document.querySelector('#formLogro button[type="submit"]').textContent = 'Guardar';
+    document.getElementById('id_logro').value = '';
+    
+    const selectBeneficio = document.getElementById('id_beneficio');
+    if (selectBeneficio) {
+        selectBeneficio.value = ''; 
+    }
+    const selectTipo = document.getElementById('id_tipo');
+    if (selectTipo) {
+        selectTipo.value = ''; 
+    }
+  }
+
+  function editarLogro(button) {
+    const id = button.getAttribute('data-id');
+    const descripcion = button.getAttribute('data-descripcion');
+    const beneficioId = button.getAttribute('data-beneficioId');
+    const tipo = button.getAttribute('data-tipo');
+
+    document.getElementById('id_logro').value = id || '';
+    document.getElementById('id_descripcion').value = descripcion || '';
+    
+    const selectTipo = document.getElementById('id_tipo');
+    if (selectTipo && tipo) {
+        selectTipo.value = tipo;
+    }
+
+    const selectBeneficio = document.getElementById('id_beneficio');
+    if (selectBeneficio && beneficioId) {
+        selectBeneficio.value = beneficioId;
+    } else if (selectBeneficio) {
+        selectBeneficio.value = ''; 
+    }
+
+    document.getElementById('modalLogroLabel').textContent = 'Editar Logro';
+    document.querySelector('#formLogro button[type="submit"]').textContent = 'Actualizar';
+  }
+</script>
+
+{% endblock %}

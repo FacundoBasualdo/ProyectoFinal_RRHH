@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block title %}Gestión de Tipos de Contrato{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/badge_tables.css' %}">
+<div class="container-fluid p-5 my-3">
+  <h4 class="mb-3" style="color: var(--color-primario);">Gestión de Tipos de Contrato</h4>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center mb-0">
+      <button type="button" class="btn mb-0 btn-primary" data-bs-toggle="modal" data-bs-target="#modalTipoContrato">
+        + Crear Nuevo Tipo
+      </button>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover table-bordered align-middle mb-0" style="font-size: 0.95rem;">
+          <thead class="table-light text-center">
+            <tr>
+              <th>Descripción</th>
+              <th style="width:25%;">Duración (meses)</th>
+              <th style="width:15%;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="text-center">
+            {% for tipo in tipos %}
+            <tr>
+              <td>{{ tipo.descripcion }}</td>
+              <td>{{ tipo.duracion_meses }}</td>
+              <td>
+                <div class="d-flex justify-content-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary me-1"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalTipoContrato"
+                          data-id="{{ tipo.id }}"
+                          data-descripcion="{{ tipo.descripcion }}"
+                          data-duracion="{{ tipo.duracion_meses }}"
+                          onclick="editarTipo(this)"
+                          data-bs-toggle="tooltip" title="Editar">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+
+                  <button class="btn btn-sm btn-outline-info me-1"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalVerTipo{{ tipo.id }}"
+                          data-bs-toggle="tooltip" title="Ver">
+                    <i class="bi bi-eye"></i>
+                  </button>
+
+                  <button class="btn btn-sm btn-outline-danger"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalEliminarTipo"
+                          data-id="{{ tipo.id }}"
+                          data-bs-toggle="tooltip" title="Eliminar">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" class="text-center text-muted">No hay tipos de contrato registrados.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <nav aria-label="Paginación tipos de contrato">
+          <ul class="pagination justify-content-center mt-4">
+            {% if tipos.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ tipos.previous_page_number }}">&laquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+            {% endif %}
+
+            {% for num in tipos.paginator.page_range %}
+              {% if tipos.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% else %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+
+            {% if tipos.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ tipos.next_page_number }}">&raquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crear/Editar -->
+  <div class="modal fade" id="modalTipoContrato" tabindex="-1" aria-labelledby="modalTipoContratoLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <form method="post" action="{% url 'crear_tipo_contrato' %}" id="formTipoContrato">
+          {% csrf_token %}
+          <input type="hidden" name="id_tipo" id="id_tipo">
+          <div class="modal-header" style="background-color: #3c8dbc;">
+            <h5 class="modal-title text-white" id="modalTipoContratoLabel">Crear/Editar Tipo de Contrato</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              {{ form.descripcion }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Duración (meses)</label>
+              {{ form.duracion_meses }}
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="submit" class="btn btn-success w-100 fw-bold">
+              <i class="bi bi-save"></i> Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ver -->
+  {% for tipo in tipos %}
+  <div class="modal fade" id="modalVerTipo{{ tipo.id }}" tabindex="-1" aria-labelledby="modalVerTipo{{ tipo.id }}Label" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Detalles del Tipo de Contrato</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Descripción:</strong> {{ tipo.descripcion }}</p>
+          <p><strong>Duración:</strong> {{ tipo.duracion_meses }} meses</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Modal Eliminar -->
+  <div class="modal fade" id="modalEliminarTipo" tabindex="-1" aria-labelledby="modalEliminarTipoLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 12rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Confirmar Eliminación</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>¿Estás seguro de que deseas eliminar este tipo de contrato?</p>
+        </div>
+        <div class="modal-footer">
+          <form id="formEliminarTipo" method="post">
+            {% csrf_token %}
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modalEliminar = document.getElementById('modalEliminarTipo');
+  modalEliminar.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const tipoId = button.getAttribute('data-id');
+    const form = document.getElementById('formEliminarTipo');
+    form.action = `/tipos_contrato/${tipoId}/eliminar/`;
+  });
+
+  const modalCrearEditar = document.getElementById('modalTipoContrato');
+  modalCrearEditar.addEventListener('show.bs.modal', function (event) {
+    const triggerButton = event.relatedTarget;
+    if (!triggerButton.getAttribute('data-id')) limpiarFormulario();
+  });
+});
+
+function limpiarFormulario() {
+  const form = document.getElementById('formTipoContrato');
+  form.reset();
+  document.getElementById('id_tipo').value = '';
+  document.getElementById('modalTipoContratoLabel').textContent = 'Crear Nuevo Tipo de Contrato';
+  document.querySelector('#formTipoContrato button[type="submit"]').textContent = 'Guardar';
+}
+
+function editarTipo(button) {
+  const tipoId = button.getAttribute('data-id');
+  const descripcion = button.getAttribute('data-descripcion');
+  const duracion = button.getAttribute('data-duracion');
+
+  document.getElementById('id_tipo').value = tipoId || '';
+  document.getElementById('id_descripcion').value = descripcion || '';
+  document.getElementById('id_duracion_meses').value = duracion || '';
+
+  document.getElementById('modalTipoContratoLabel').textContent = 'Editar Tipo de Contrato';
+  document.querySelector('#formTipoContrato button[type="submit"]').textContent = 'Actualizar';
+}
+</script>
+{% endblock %}

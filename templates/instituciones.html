@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block title %}Gestión de Instituciones{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/badge_tables.css' %}">
+<div class="container-fluid p-5 my-2">
+  <h4 class="mb-3" style="color: var(--color-primario);">Gestión de Instituciones</h4>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center mb-0">
+      <button type="button" class="btn mb-0 btn-primary" data-bs-toggle="modal" data-bs-target="#modalInstitucion">
+        + Crear Nueva Institucion
+      </button>
+    </div>
+  </div>
+  
+  <!-- Tabla de Instituciones -->
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="table-responsive">
+         <table class="table table-sm table-hover table-striped table-bordered align-middle mb-0" style="min-width: 1000px; font-size: 0.95rem;">
+          <thead class="table-light text-center">
+            <tr>
+              <th>Nombre</th>
+              <th>Direccion</th>
+              <th style="width:10%;">Telefono</th>
+              <th>Email</th>
+              <th style="width:12%;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="text-center">
+            {% for institucion in instituciones %}
+            <tr>
+              <td>{{ institucion.nombre }}</td>
+              <td>{{ institucion.direccion }}</td>
+              <td>{{ institucion.telefono }}</td>
+              <td>{{ institucion.email }}</td>
+              <td>
+                <div class="d-flex justify-content-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary"
+                          data-bs-toggle="modal" data-bs-target="#modalInstitucion"
+                          data-id="{{ institucion.id }}"
+                          data-nombre="{{ institucion.nombre }}"
+                          data-direccion="{{ institucion.direccion }}"
+                          data-telefono="{{ institucion.telefono }}"
+                          data-email="{{ institucion.email }}"
+                          onclick="editarInstitucion(this)"
+                          data-bs-toggle="tooltip" title="Editar">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-info"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalVerInstitucion{{ institucion.id }}"
+                          data-bs-toggle="tooltip" title="Ver">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalEliminarInstitucion"
+                          data-id="{{ institucion.id }}"
+                          data-bs-toggle="tooltip" title="Eliminar">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-muted">
+                No hay instituciones registradas.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <nav aria-label="Paginación">
+          <ul class="pagination justify-content-center mt-4">
+            {% if instituciones.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ instituciones.previous_page_number }}">&laquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+            {% endif %}
+
+            {% for num in instituciones.paginator.page_range %}
+              {% if instituciones.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% else %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+
+            {% if instituciones.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ instituciones.next_page_number }}">&raquo;</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crear/Editar -->
+  <div class="modal fade" id="modalInstitucion" tabindex="-1" aria-labelledby="modalInstitucionLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <form method="post" action="{% url 'crear_institucion' %}" id="formInstitucion" autocomplete="off">
+          {% csrf_token %}
+          <div class="modal-header" style="background-color: #3c8dbc;">
+            <h5 class="modal-title text-white" id="modalInstitucionLabel">Crear/Editar Institucion</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <input type="hidden" name="id_institucion" id="id_institucion">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="id_nombre" class="form-label">Nombre</label>
+              {{ form.nombre|add_class:"form-control" }}
+            </div>
+            <div class="mb-3">
+              <label for="id_direccion" class="form-label">Direccion</label>
+              {{ form.direccion|add_class:"form-control" }}
+            </div>
+            <div class="mb-3">
+              <label for="id_telefono" class="form-label">Telefono</label>
+              {{ form.telefono|add_class:"form-control" }}
+            </div>
+            <div class="mb-3">
+              <label for="id_email" class="form-label">Email</label>
+              {{ form.email|add_class:"form-control" }}
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="submit" class="btn btn-success w-100 fw-bold">
+                <i class="bi bi-save"></i> Guardar
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modales Ver -->
+  {% for institucion in instituciones %}
+  <div class="modal fade" id="modalVerInstitucion{{ institucion.id }}" tabindex="-1" aria-labelledby="modalVerInstitucion{{ institucion.id }}Label" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 6rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Detalles de la Institucion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Nombre:</strong> {{ institucion.nombre }}</p>
+          <p><strong>Direccion:</strong> {{ institucion.direccion }}</p>
+          <p><strong>Telefono:</strong> {{ institucion.telefono }}</p>
+          <p><strong>Email:</strong> {{ institucion.email }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Modal Eliminar -->
+  <div class="modal fade" id="modalEliminarInstitucion" tabindex="-1" aria-labelledby="modalEliminarInstitucionLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 12rem;">
+      <div class="modal-content">
+        <div class="modal-header" style="background-color: #3c8dbc;">
+          <h5 class="modal-title text-white">Confirmar Eliminación</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>¿Estás seguro de que deseas eliminar esta institucion?</p>
+        </div>
+        <div class="modal-footer">
+          <form id="formEliminarInstitucion" method="post">
+            {% csrf_token %}
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Modal de eliminación
+    const modalEliminar = document.getElementById('modalEliminarInstitucion');
+    if (modalEliminar) {
+      modalEliminar.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const institucionId = button.getAttribute('data-id');
+        const form = document.getElementById('formEliminarInstitucion');
+        form.action = `/instituciones/${institucionId}/eliminar/`;
+      });
+    }
+
+    // Modal de creación/edición
+    const modalCrearEditar = document.getElementById('modalInstitucion');
+    if (modalCrearEditar) {
+      modalCrearEditar.addEventListener('show.bs.modal', function (event) {
+        const triggerButton = event.relatedTarget;
+
+        const esCreacion = !triggerButton.getAttribute('data-id');
+        if (esCreacion) {
+          limpiarFormulario();
+        }
+      });
+    }
+  });
+
+  function limpiarFormulario() {
+    const form = document.getElementById('formInstitucion');
+    if (!form) return;
+
+    form.reset();  // Limpia valores antiguos
+
+    const modal = document.getElementById('modalInstitucion');
+
+    modal.addEventListener('shown.bs.modal', function () {
+      const inputNombre = document.getElementById('id_nombre');
+      const inputDireccion = document.getElementById('id_direccion');
+      const inputTelefono = document.getElementById('id_telefono');
+      const inputEmail = document.getElementById('id_email');
+      const inputId = document.getElementById('id_institucion');
+
+      if (inputNombre) inputNombre.value = '';
+      if (inputDireccion) inputDireccion.value = '';
+      if (inputTelefono) inputTelefono.value = '';
+      if (inputEmail) inputEmail.value = '';
+      if (inputId) inputId.value = '';
+
+      document.getElementById('modalInstitucionLabel').textContent = 'Crear Nueva Institucion';
+      document.querySelector('#formInstitucion button[type="submit"]').textContent = 'Guardar';
+    }, { once: true });
+  }
+
+  function editarInstitucion(button) {
+    const id = button.getAttribute('data-id');
+    const nombre = button.getAttribute('data-nombre');
+    const direccion = button.getAttribute('data-direccion');
+    const telefono = button.getAttribute('data-telefono');
+    const email = button.getAttribute('data-email');
+
+    const inputId = document.getElementById('id_institucion');
+    const inputNombre = document.getElementById('id_nombre');
+    const inputDireccion = document.getElementById('id_direccion');
+    const inputTelefono = document.getElementById('id_telefono');
+    const inputEmail = document.getElementById('id_email');
+
+    if (inputId) inputId.value = id || '';
+    if (inputNombre) inputNombre.value = nombre || '';
+    if (inputDireccion) inputDireccion.value = direccion || '';
+    if (inputTelefono) inputTelefono.value = telefono || '';
+    if (inputEmail) inputEmail.value = email || '';
+
+    document.getElementById('modalInstitucionLabel').textContent = 'Editar Institucion';
+    document.querySelector('#formInstitucion button[type="submit"]').textContent = 'Actualizar';
+  }
+</script>
+
+{% endblock %}
